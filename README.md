@@ -2,6 +2,15 @@
 
 > **AI-Powered Civic Complaint Management System**
 
+
+## 🎥 Project Resources
+
+- 📽️ **Project Demo Video and Presentation (PPT)**  
+  https://drive.google.com/drive/folders/17nrKTqlZUti3sLvtsEb0IYl9WuLEYURx?usp=sharing
+
+---
+
+
 Civic Bloom is an AI-powered civic complaint management platform that enables citizens to report municipal issues while intelligently validating, categorizing, prioritizing, routing, and managing complaints using Machine Learning and Large Language Models.
 
 The platform reduces duplicate complaints, improves municipal response time, and provides role-based dashboards for Citizens, Department Officers, and Administrators.
