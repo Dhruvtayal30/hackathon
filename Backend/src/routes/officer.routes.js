@@ -16,6 +16,11 @@ router.get(
 );
 
 router.get(
+  "/complaints/:id/history",
+  officerController.getComplaintHistory
+);
+
+router.get(
   "/complaints/:id",
   officerController.getComplaintById
 );

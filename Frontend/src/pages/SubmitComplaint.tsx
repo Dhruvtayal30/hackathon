@@ -69,7 +69,7 @@ async function handleSubmit(
       "Complaint merged with existing complaint."
     ) {
       toast.info(
-        "This issue has already been reported. You have been added to the existing complaint."
+        "This issue has already been reported. You have been added to the existing complaint and will receive all future updates."
       );
     } else {
       toast.success(

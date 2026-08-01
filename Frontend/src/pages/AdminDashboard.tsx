@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Bell,
@@ -12,45 +12,48 @@ import {
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-
-const departments = [
-  {
-    name: "Roads",
-    complaints: 42,
-    resolved: 30,
-    officers: 6,
-  },
-  {
-    name: "Water",
-    complaints: 28,
-    resolved: 20,
-    officers: 4,
-  },
-  {
-    name: "Electricity",
-    complaints: 36,
-    resolved: 25,
-    officers: 5,
-  },
-  {
-    name: "Sanitation",
-    complaints: 19,
-    resolved: 15,
-    officers: 3,
-  },
-];
+import { apiRequest } from "@/services/api";
+import { toast } from "sonner";
 
 export default function AdminDashboard() {
   const navigate = useNavigate();
 
-  const stats = useMemo(() => ({
-    totalComplaints: 125,
-    pending: 35,
-    resolved: 90,
-    officers: 18,
-  }), []);
+  const [stats, setStats] = useState({
+    totalComplaints: 0,
+    pending: 0,
+    resolved: 0,
+    officers: 0,
+  });
+  const [departments, setDepartments] = useState<any[]>([]);
+  const [recentActivity, setRecentActivity] = useState<any[]>([]);
+  const [complaints, setComplaints] = useState<any[]>([]);
+  const [filters, setFilters] = useState({ department_id: "", status: "", priority: "" });
+
+  useEffect(() => {
+    async function fetchDashboard() {
+      try {
+        const query = new URLSearchParams(
+          Object.entries(filters).filter(([, value]) => value),
+        );
+        const [response, complaintsResponse] = await Promise.all([
+          apiRequest("/admin/dashboard"),
+          apiRequest(`/admin/complaints${query.size ? `?${query}` : ""}`),
+        ]);
+        setStats(response.data.stats);
+        setDepartments(response.data.departments);
+        setRecentActivity(response.data.recentActivity);
+        setComplaints(complaintsResponse.data);
+      } catch (error: any) {
+        toast.error(error.message || "Failed to load admin dashboard.");
+      }
+    }
+
+    fetchDashboard();
+  }, [filters]);
 
   function logout() {
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
     navigate("/login");
   }
 
@@ -129,7 +132,7 @@ export default function AdminDashboard() {
                 </h3>
 
                 <p className="mt-2 text-xs text-green-600">
-                  ↑ 12% from last month
+                  All registered complaints
                 </p>
               </div>
 
@@ -177,7 +180,7 @@ export default function AdminDashboard() {
                 </h3>
 
                 <p className="mt-2 text-xs text-green-600">
-                  72% resolution rate
+                  Resolved complaints
                 </p>
               </div>
 
@@ -245,9 +248,9 @@ export default function AdminDashboard() {
 
                 {departments.map((dept) => {
 
-                  const percentage = Math.round(
-                    (dept.resolved / dept.complaints) * 100
-                  );
+                  const percentage = dept.complaints > 0
+                    ? Math.round((dept.resolved / dept.complaints) * 100)
+                    : 0;
 
                   return (
 
@@ -309,6 +312,27 @@ export default function AdminDashboard() {
 
         {/* ================= Recent Activity ================= */}
 
+        <div className="mt-10 overflow-hidden rounded-2xl border bg-card shadow-sm">
+          <div className="border-b px-6 py-5">
+            <h2 className="text-xl font-semibold">Recent Complaints</h2>
+            <div className="mt-4 grid gap-3 md:grid-cols-3">
+              <select value={filters.department_id} onChange={(event) => setFilters({ ...filters, department_id: event.target.value })} className="rounded-lg border bg-background px-3 py-2">
+                <option value="">All departments</option>
+                {departments.map((department) => <option key={department.id} value={department.id}>{department.name}</option>)}
+              </select>
+              <select value={filters.status} onChange={(event) => setFilters({ ...filters, status: event.target.value })} className="rounded-lg border bg-background px-3 py-2">
+                <option value="">All statuses</option>
+                {["pending", "assigned", "in_progress", "resolved", "closed"].map((status) => <option key={status} value={status}>{status.replace(/_/g, " ")}</option>)}
+              </select>
+              <select value={filters.priority} onChange={(event) => setFilters({ ...filters, priority: event.target.value })} className="rounded-lg border bg-background px-3 py-2">
+                <option value="">All priorities</option>
+                {["low", "medium", "high", "critical"].map((priority) => <option key={priority} value={priority}>{priority}</option>)}
+              </select>
+            </div>
+          </div>
+          <div className="overflow-x-auto"><table className="w-full min-w-[700px]"><thead className="bg-muted/40"><tr className="text-left"><th className="px-6 py-4">Complaint</th><th className="px-6 py-4">Department</th><th className="px-6 py-4">Citizen</th><th className="px-6 py-4">Priority</th><th className="px-6 py-4">Status</th></tr></thead><tbody>{complaints.map((complaint) => <tr key={complaint.id} className="border-t"><td className="max-w-sm px-6 py-4">{complaint.description}</td><td className="px-6 py-4">{complaint.department || "–"}</td><td className="px-6 py-4">{complaint.citizen_name || "–"}</td><td className="px-6 py-4">{complaint.priority}</td><td className="px-6 py-4">{complaint.status.replace(/_/g, " ")}</td></tr>)}</tbody></table></div>
+        </div>
+
         <div className="mt-10 rounded-2xl border bg-card shadow-sm">
 
           <div className="border-b px-6 py-5">
@@ -319,53 +343,21 @@ export default function AdminDashboard() {
 
           <div className="space-y-5 p-6">
 
-            <div className="flex items-start gap-4">
-              <div className="rounded-full bg-green-100 p-2">
-                <CheckCircle2 className="h-5 w-5 text-green-600" />
+            {recentActivity.length > 0 ? recentActivity.map((activity) => (
+              <div key={activity.id} className="flex items-start gap-4">
+                <div className="rounded-full bg-green-100 p-2">
+                  <CheckCircle2 className="h-5 w-5 text-green-600" />
+                </div>
+                <div>
+                  <p className="font-medium">{activity.description}</p>
+                  <p className="text-sm text-muted-foreground">
+                    {activity.department || "Unassigned"} · {new Date(activity.created_at).toLocaleString()}
+                  </p>
+                </div>
               </div>
-
-              <div>
-                <p className="font-medium">
-                  Complaint CP-1045 resolved by Roads Department
-                </p>
-
-                <p className="text-sm text-muted-foreground">
-                  15 minutes ago
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-start gap-4">
-              <div className="rounded-full bg-yellow-100 p-2">
-                <AlertTriangle className="h-5 w-5 text-yellow-600" />
-              </div>
-
-              <div>
-                <p className="font-medium">
-                  New high-priority complaint assigned
-                </p>
-
-                <p className="text-sm text-muted-foreground">
-                  45 minutes ago
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-start gap-4">
-              <div className="rounded-full bg-blue-100 p-2">
-                <Users className="h-5 w-5 text-blue-600" />
-              </div>
-
-              <div>
-                <p className="font-medium">
-                  Officer Ravi Kumar joined Water Department
-                </p>
-
-                <p className="text-sm text-muted-foreground">
-                  Today
-                </p>
-              </div>
-            </div>
+            )) : (
+              <p className="text-sm text-muted-foreground">No complaint activity yet.</p>
+            )}
 
           </div>
 

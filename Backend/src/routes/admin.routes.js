@@ -10,6 +10,9 @@ const role = require("../middleware/role.middleware");
 router.use(auth);
 router.use(role("admin"));
 
+router.get("/dashboard", adminController.getDashboard);
+router.get("/complaints", adminController.getComplaints);
+
 router.post("/officers", adminController.createOfficer);
 
 router.get("/officers", adminController.getAllOfficers);

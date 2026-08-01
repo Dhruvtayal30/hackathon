@@ -215,7 +215,7 @@ exports.createComplaint = async (req, res) => {
                     (
                         $1,
                         $2,
-                        'duplicate'
+                        'supporter'
                     )
                     `,
                     [
@@ -286,12 +286,10 @@ exports.createComplaint = async (req, res) => {
                 `
                 UPDATE complaints
                 SET
-                    priority_score = $1,
-                    priority = $2
-                WHERE id = $3
+                    priority = $1
+                WHERE id = $2
                 `,
                 [
-                    finalPriority,
                     priority,
                     complaintId,
                 ]
@@ -327,7 +325,6 @@ exports.createComplaint = async (req, res) => {
                     description,
                     category,
                     priority,
-                    priority_score,
                     status,
                     latitude,
                     longitude,
@@ -336,7 +333,7 @@ exports.createComplaint = async (req, res) => {
                 )
                 VALUES
                 (
-                    $1,$2,$3,$4,$5,$6,$7,$8,$9
+                    $1,$2,$3,$4,$5,$6,$7,$8
                 )
                 RETURNING *
                 `,
@@ -344,12 +341,11 @@ exports.createComplaint = async (req, res) => {
                     complaint,
                     category,
                     priority,
-                    finalPriority,
                     "pending",
                     Number(latitude),
                     Number(longitude),
                     req.file
-                        ? `/uploads/${req.file.filename}`
+                        ? `/uploads/complaints/${req.file.filename}`
                         : null,
                     departmentId,
                 ]
@@ -383,6 +379,12 @@ exports.createComplaint = async (req, res) => {
             ]
         );
 
+        await pool.query(
+            `INSERT INTO status_history (complaint_id, status, changed_by, remarks)
+             VALUES ($1, 'pending', $2, 'Complaint submitted')`,
+            [savedComplaint.id, req.user.id]
+        );
+
         return successResponse(
             res,
             "Complaint submitted successfully.",
@@ -408,7 +410,8 @@ exports.getMyComplaints = async (req, res) => {
 
         const complaints =
             await complaintService.getMyComplaints(
-                req.user.id
+                req.user.id,
+                req.query
             );
 
         return successResponse(

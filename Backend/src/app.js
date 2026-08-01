@@ -9,6 +9,14 @@ app.use(
         path.join(__dirname, "../uploads")
     )
 );
+// Backwards compatibility for uploads created before the complaints subfolder
+// was included in the stored URL.
+app.get("/uploads/:filename", (req, res, next) => {
+    res.sendFile(
+        path.join(__dirname, "../uploads/complaints", req.params.filename),
+        (err) => (err ? next() : undefined)
+    );
+});
 const adminRoutes = require("./routes/admin.routes");
 const officerRoutes = require("./routes/officer.routes");
 const complaintRoute=require("../src/routes/complaint.routes")

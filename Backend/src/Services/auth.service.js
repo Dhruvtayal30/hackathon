@@ -56,15 +56,17 @@ const findUserById = async (id) => {
   const result = await pool.query(
     `
     SELECT
-      id,
-      full_name,
-      email,
-      phone,
-      role,
-      department_id,
-      created_at
-    FROM users
-    WHERE id=$1
+      u.id,
+      u.full_name,
+      u.email,
+      u.phone,
+      u.role,
+      u.department_id,
+      d.name AS department,
+      u.created_at
+    FROM users u
+    LEFT JOIN departments d ON d.id = u.department_id
+    WHERE u.id=$1
     `,
     [id]
   );

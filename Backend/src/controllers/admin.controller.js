@@ -7,6 +7,36 @@ const {
   errorResponse,
 } = require("../utils/response");
 
+exports.getDashboard = async (req, res) => {
+  try {
+    const dashboard = await adminService.getDashboard();
+
+    return successResponse(
+      res,
+      "Admin dashboard fetched successfully",
+      dashboard
+    );
+  } catch (err) {
+    console.error(err);
+
+    return errorResponse(
+      res,
+      "Internal Server Error",
+      500
+    );
+  }
+};
+
+exports.getComplaints = async (req, res) => {
+  try {
+    const complaints = await adminService.getComplaints(req.query);
+    return successResponse(res, "Complaints fetched successfully", complaints);
+  } catch (err) {
+    console.error(err);
+    return errorResponse(res, "Internal Server Error", 500);
+  }
+};
+
 
 exports.createOfficer = async (req, res) => {
   try {
@@ -165,8 +195,6 @@ exports.updateOfficer = async (req, res) => {
 
   }
 };
-
-
 
 
 

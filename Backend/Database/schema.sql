@@ -21,7 +21,7 @@ CREATE TYPE user_role AS ENUM (
 );
 
 CREATE TYPE complaint_status AS ENUM (
-    'submitted',
+    'pending',
     'assigned',
     'in_progress',
     'resolved',
@@ -96,7 +96,7 @@ CREATE TABLE complaints (
 
     priority complaint_priority DEFAULT 'medium',
 
-    status complaint_status DEFAULT 'submitted',
+    status complaint_status DEFAULT 'pending',
 
     image_path TEXT,
 

@@ -10,7 +10,8 @@ exports.getDepartmentComplaints = async (req, res) => {
 
     const complaints =
       await officerService.getDepartmentComplaints(
-        req.user.id
+        req.user.id,
+        req.query
       );
 
     return successResponse(
@@ -189,5 +190,15 @@ exports.getDashboardStats = async (req, res) => {
       500
     );
 
+  }
+};
+
+exports.getComplaintHistory = async (req, res) => {
+  try {
+    const history = await officerService.getStatusHistory(req.params.id, req.user.id);
+    return successResponse(res, "Status history fetched successfully", history);
+  } catch (err) {
+    console.error(err);
+    return errorResponse(res, "Internal Server Error", 500);
   }
 };

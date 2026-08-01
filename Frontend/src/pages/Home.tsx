@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { ArrowRight, CheckCircle2, Mail, MessageSquare, Shield } from "lucide-react";
+import { ArrowRight, CheckCircle2, Shield } from "lucide-react";
 
 import citizenMobileUi from "@/assets/citizen-mobile-ui.jpg";
 
@@ -11,7 +11,6 @@ export default function Home() {
 
       <main>
         <Hero />
-        <DashboardPreview />
         <Accessibility />
       </main>
 
@@ -40,18 +39,18 @@ function Navigation() {
           <Link to="/submit" className="text-primary transition-colors hover:text-primary/80">
             Citizens
           </Link>
-          <Link to="/dashboard" className="transition-colors hover:text-primary">
+          <Link to="/login" className="transition-colors hover:text-primary">
             Staff Dashboard
           </Link>
           <Link to="/login" className="transition-colors hover:text-primary">
             Sign in
           </Link>
-          <Link
+          {/* <Link
             to="/submit"
             className="inline-flex items-center justify-center rounded-md bg-foreground px-4 py-2 text-sm font-medium text-background shadow-sm transition-colors hover:bg-foreground/90"
           >
             Get Help
-          </Link>
+          </Link> */}
         </div>
       </div>
     </nav>
@@ -80,7 +79,7 @@ function Hero() {
           <ArrowRight className="size-4" />
         </Link>
         <Link
-          to="/dashboard"
+          to="/login"
           className="inline-flex items-center justify-center rounded-lg border border-border bg-card px-8 py-4 font-semibold transition-colors hover:bg-secondary"
         >
           Check Status
@@ -90,111 +89,6 @@ function Hero() {
   );
 }
 
-function DashboardPreview() {
-  const complaints = [
-    {
-      id: "#772-B",
-      subject: "Pothole repair request",
-      location: "242 Oak St, North District",
-      status: "In Progress",
-      statusColor: "bg-secondary text-secondary-foreground",
-      priority: "High",
-    },
-    {
-      id: "#819-A",
-      subject: "Streetlight failure",
-      location: "Central Park Ave",
-      status: "New Request",
-      statusColor: "bg-primary/10 text-primary",
-      priority: "Medium",
-    },
-    {
-      id: "#604-D",
-      subject: "Broken sidewalk",
-      location: "Industrial Loop",
-      status: "Resolved",
-      statusColor: "bg-accent/10 text-accent",
-      priority: "Low",
-    },
-  ];
-
-  return (
-    <section className="mx-auto max-w-7xl border-t border-border px-6 py-20">
-      <div className="grid grid-cols-1 gap-12 lg:grid-cols-12">
-        <div className="space-y-2 lg:col-span-3">
-          <div className="mb-4 font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
-            Staff Portal
-          </div>
-          <div className="flex items-center justify-between rounded-lg border border-border bg-card p-3 shadow-sm font-medium">
-            <span>Overview</span>
-            <span className="size-2 rounded-full bg-accent" />
-          </div>
-          <div className="cursor-pointer rounded-lg p-3 text-muted-foreground transition-colors hover:bg-secondary">
-            Assigned Reports
-          </div>
-          <div className="cursor-pointer rounded-lg p-3 text-muted-foreground transition-colors hover:bg-secondary">
-            Resolved Archives
-          </div>
-          <div className="cursor-pointer rounded-lg p-3 text-muted-foreground transition-colors hover:bg-secondary">
-            Public Metrics
-          </div>
-        </div>
-
-        <div className="lg:col-span-9">
-          <div className="mb-8 flex items-end justify-between">
-            <div>
-              <h2 className="text-2xl font-bold tracking-tight">Department Inbox</h2>
-              <p className="text-sm text-muted-foreground">Urban Infrastructure & Safety</p>
-            </div>
-            <div className="rounded border border-border bg-card px-3 py-1 font-mono text-xs">
-              Updated 2m ago
-            </div>
-          </div>
-
-          <div className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
-            <table className="w-full text-left">
-              <thead>
-                <tr className="border-b border-border bg-secondary/50">
-                  <th className="p-4 font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
-                    ID
-                  </th>
-                  <th className="p-4 font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
-                    Subject
-                  </th>
-                  <th className="p-4 font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
-                    Status
-                  </th>
-                  <th className="p-4 font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
-                    Priority
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {complaints.map((c) => (
-                  <tr key={c.id} className="cursor-pointer transition-colors hover:bg-primary/5">
-                    <td className="p-4 font-mono text-sm">{c.id}</td>
-                    <td className="p-4">
-                      <div className="font-medium">{c.subject}</div>
-                      <div className="text-xs text-muted-foreground">{c.location}</div>
-                    </td>
-                    <td className="p-4">
-                      <span
-                        className={`inline-flex items-center rounded px-2 py-0.5 text-[10px] font-bold uppercase ${c.statusColor}`}
-                      >
-                        {c.status}
-                      </span>
-                    </td>
-                    <td className="p-4 text-sm">{c.priority}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
 
 function Accessibility() {
   return (
