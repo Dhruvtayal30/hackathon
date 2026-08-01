@@ -2,6 +2,7 @@ const complaintService = require("../services/complaint.service");
 const gemini = require("../Services/gemini.service")
 const axios = require("axios");
 const pool = require("../config/db");
+const fs = require("fs/promises");
 
 const {
     successResponse,
@@ -43,18 +44,21 @@ exports.createComplaint = async (req, res) => {
         // 2. IMAGE VERIFICATION
         // ======================================
 
-        let imageVerified = true;
-
         if (req.file) {
-
             const imageResult =
                 await gemini.verifyComplaintImage(
                     req.file.path,
                     complaint
                 );
 
-            imageVerified =
-                imageResult.is_valid;
+            if (!imageResult.is_valid) {
+                await fs.unlink(req.file.path).catch(() => undefined);
+                return errorResponse(
+                    res,
+                    "Uploaded image does not match the complaint description.",
+                    400
+                );
+            }
 
         }
 
@@ -141,20 +145,29 @@ exports.createComplaint = async (req, res) => {
             departmentResult.rows[0].id;
 
         // ======================================
-        // 4. BASE PRIORITY
+        // 4. DUPLICATE DETECTION (only after image validation)
+        // ======================================
+
+        const duplicateResponse = await axios.post(
+            "http://127.0.0.1:8000/duplicates",
+            {
+                complaint,
+                latitude: Number(latitude),
+                longitude: Number(longitude),
+                category,
+            }
+        );
+
+        const duplicateAnalysis = duplicateResponse.data;
+
+        // ======================================
+        // 5. BASE PRIORITY
         // ======================================
 
         let finalPriority =
             ai.final_priority.score;
 
-        if (req.file) {
-
-            if (imageVerified)
-                finalPriority *= 1.10;
-            else
-                finalPriority *= 0.75;
-
-        }
+        if (req.file) finalPriority *= 1.10;
 
         finalPriority = Math.min(
             100,
@@ -174,16 +187,16 @@ exports.createComplaint = async (req, res) => {
             priority = "medium";
 
         // ======================================
-        // 5. DUPLICATE
+        // 6. DUPLICATE
         // ======================================
 
         if (
-            ai.duplicate_analysis &&
-            ai.duplicate_analysis.duplicate_found
+            duplicateAnalysis &&
+            duplicateAnalysis.duplicate_found
         ) {
 
             const complaintId =
-                ai.duplicate_analysis
+                duplicateAnalysis
                     .matched_complaint_id;
 
             // Check whether this user is already linked

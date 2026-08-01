@@ -37,6 +37,35 @@ exports.getComplaints = async (req, res) => {
   }
 };
 
+exports.getDepartments = async (req, res) => {
+  try { return successResponse(res, "Departments fetched successfully", await adminService.getDepartments()); }
+  catch (err) { console.error(err); return errorResponse(res, "Internal Server Error", 500); }
+};
+
+exports.getComplaintById = async (req, res) => {
+  try {
+    const complaint = await adminService.getComplaintById(req.params.id);
+    if (!complaint) return errorResponse(res, "Complaint not found", 404);
+    return successResponse(res, "Complaint fetched successfully", complaint);
+  } catch (err) { console.error(err); return errorResponse(res, "Internal Server Error", 500); }
+};
+
+exports.updateComplaint = async (req, res) => {
+  try {
+    const complaint = await adminService.updateComplaint(req.params.id, { ...req.body, changed_by: req.user.id });
+    if (!complaint) return errorResponse(res, "Complaint not found", 404);
+    return successResponse(res, "Complaint updated successfully", complaint);
+  } catch (err) { console.error(err); return errorResponse(res, "Unable to update complaint", 400); }
+};
+
+exports.deleteComplaint = async (req, res) => {
+  try {
+    const complaint = await adminService.deleteComplaint(req.params.id);
+    if (!complaint) return errorResponse(res, "Complaint not found", 404);
+    return successResponse(res, "Complaint deleted successfully", complaint);
+  } catch (err) { console.error(err); return errorResponse(res, "Internal Server Error", 500); }
+};
+
 
 exports.createOfficer = async (req, res) => {
   try {
@@ -47,6 +76,14 @@ exports.createOfficer = async (req, res) => {
       password,
       department_id,
     } = req.body;
+
+    if (!full_name || !email || !phone || !password || !department_id) {
+      return errorResponse(res, "Name, email, phone, password and department are required", 400);
+    }
+
+    if (!await adminService.departmentExists(department_id)) {
+      return errorResponse(res, "Selected department was not found", 400);
+    }
 
     const existingOfficer =
       await adminService.findOfficerByEmail(email);
@@ -161,6 +198,14 @@ exports.updateOfficer = async (req, res) => {
       department_id,
     } = req.body;
 
+    if (!full_name || !phone || !department_id) {
+      return errorResponse(res, "Name, phone and department are required", 400);
+    }
+
+    if (!await adminService.departmentExists(department_id)) {
+      return errorResponse(res, "Selected department was not found", 400);
+    }
+
     const officer =
       await adminService.updateOfficer(
         req.params.id,
@@ -196,6 +241,12 @@ exports.updateOfficer = async (req, res) => {
   }
 };
 
-
+exports.deleteOfficer = async (req, res) => {
+  try {
+    const officer = await adminService.deleteOfficer(req.params.id);
+    if (!officer) return errorResponse(res, "Officer not found", 404);
+    return successResponse(res, "Officer deleted successfully", officer);
+  } catch (err) { console.error(err); return errorResponse(res, "Internal Server Error", 500); }
+};
 
 

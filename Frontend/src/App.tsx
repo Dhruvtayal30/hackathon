@@ -8,6 +8,7 @@ import OfficerDashboard from "./pages/OfficerDashboard";
 import AdminDashboard from "./pages/AdminDashboard";
 import SubmitComplaint from "./pages/SubmitComplaint";
 import ComplaintDetails from "./pages/ComplaintDetails";
+import AdminComplaintDetails from "./pages/AdminComplaintDetails";
 import ProtectedRoute from "./components/ui/ProtectedRoute";
 import { Toaster } from "./components/ui/sonner";
 
@@ -21,6 +22,7 @@ export default function App() {
         <Route path="/citizen" element={<ProtectedRoute allowedRoles={["citizen"]}><CitizenDashboard /></ProtectedRoute>} />
         <Route path="/officer" element={<ProtectedRoute allowedRoles={["officer"]}><OfficerDashboard /></ProtectedRoute>} />
         <Route path="/admin" element={<ProtectedRoute allowedRoles={["admin"]}><AdminDashboard /></ProtectedRoute>} />
+        <Route path="/admin/complaints/:id" element={<ProtectedRoute allowedRoles={["admin"]}><AdminComplaintDetails /></ProtectedRoute>} />
         <Route path="/submit" element={<ProtectedRoute allowedRoles={["citizen"]}><SubmitComplaint /></ProtectedRoute>} />
         <Route path="/complaint/:id" element={<ProtectedRoute allowedRoles={["citizen", "officer"]}><ComplaintDetails /></ProtectedRoute>} />
       </Routes>

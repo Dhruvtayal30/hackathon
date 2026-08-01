@@ -35,7 +35,8 @@ def analyze_complaint(
     db,
     complaint_text: str,
     latitude: float,
-    longitude: float
+    longitude: float,
+    perform_duplicate_detection: bool = False
 ):
     # Category prediction
     category_result = predict_category(
@@ -73,14 +74,20 @@ def analyze_complaint(
         complaint_text
     )
 
-    # Duplicate detection
-    duplicate_result = check_duplicate(
-        db=db,
-        complaint_text=complaint_text,
-        category=category,
-        latitude=latitude,
-        longitude=longitude
-    )
+    duplicate_result = {
+        "duplicate_found": False,
+        "matched_complaint_id": None,
+        "similarity": 0
+    }
+
+    if perform_duplicate_detection:
+        duplicate_result = check_duplicate(
+            db=db,
+            complaint_text=complaint_text,
+            category=category,
+            latitude=latitude,
+            longitude=longitude
+        )
 
     affected_users = 1
 
@@ -117,3 +124,13 @@ def analyze_complaint(
         "final_priority": final_priority,
         "error": None
     }
+
+
+def find_duplicate(db, complaint_text: str, latitude: float, longitude: float, category: str):
+    return check_duplicate(
+        db=db,
+        complaint_text=complaint_text,
+        category=category,
+        latitude=latitude,
+        longitude=longitude
+    )

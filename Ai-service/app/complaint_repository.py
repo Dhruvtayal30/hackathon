@@ -24,6 +24,8 @@ def get_candidate_complaints(
         WHERE
             category = :category
         AND
+            status != 'rejected'
+        AND
             ABS(latitude - :latitude) <= 0.01
         AND
             ABS(longitude - :longitude) <= 0.01

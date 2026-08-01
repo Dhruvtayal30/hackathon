@@ -85,6 +85,11 @@ const getComplaints = async (filters = {}) => {
     }
   });
 
+  if (filters.search) {
+    values.push(`%${filters.search}%`);
+    conditions.push(`(c.description ILIKE $${values.length} OR c.title ILIKE $${values.length} OR creator.full_name ILIKE $${values.length})`);
+  }
+
   const { rows } = await pool.query(`
     SELECT c.id, c.description, c.category, c.priority, c.status, c.created_at,
       d.name AS department, creator.full_name AS citizen_name
@@ -98,6 +103,61 @@ const getComplaints = async (filters = {}) => {
     LIMIT 50
   `, values);
   return rows;
+};
+
+const getDepartments = async () => {
+  const { rows } = await pool.query("SELECT id, name FROM departments ORDER BY name ASC");
+  return rows;
+};
+
+const departmentExists = async (id) => {
+  const { rows } = await pool.query("SELECT 1 FROM departments WHERE id = $1", [id]);
+  return Boolean(rows[0]);
+};
+
+const getComplaintById = async (id) => {
+  const { rows } = await pool.query(`
+    SELECT c.*, d.name AS department, creator.full_name AS citizen_name,
+      COALESCE(affected.citizens, '[]'::json) AS affected_citizens
+    FROM complaints c
+    LEFT JOIN departments d ON d.id = c.department_id
+    LEFT JOIN user_complaints creator_link
+      ON creator_link.complaint_id = c.id AND creator_link.relation = 'creator'
+    LEFT JOIN users creator ON creator.id = creator_link.user_id
+    LEFT JOIN LATERAL (
+      SELECT json_agg(json_build_object('id', u.id, 'full_name', u.full_name, 'relation', uc.relation) ORDER BY uc.joined_at) AS citizens
+      FROM user_complaints uc INNER JOIN users u ON u.id = uc.user_id
+      WHERE uc.complaint_id = c.id
+    ) affected ON TRUE
+    WHERE c.id = $1
+  `, [id]);
+  return rows[0];
+};
+
+const updateComplaint = async (id, { status, department_id, remarks, changed_by }) => {
+  const values = [];
+  const updates = [];
+  if (status) { values.push(status); updates.push(`status = $${values.length}`); }
+  if (department_id) { values.push(department_id); updates.push(`department_id = $${values.length}`); }
+  if (!updates.length) return getComplaintById(id);
+  updates.push("updated_at = CURRENT_TIMESTAMP");
+  values.push(id);
+  const { rows } = await pool.query(`UPDATE complaints SET ${updates.join(", ")} WHERE id = $${values.length} RETURNING *`, values);
+  const complaint = rows[0];
+  if (complaint && status) {
+    await pool.query(`INSERT INTO status_history (complaint_id, status, changed_by, remarks) VALUES ($1, $2, $3, $4)`, [id, status, changed_by, remarks || null]);
+  }
+  return complaint;
+};
+
+const deleteOfficer = async (id) => {
+  const { rows } = await pool.query("DELETE FROM users WHERE id = $1 AND role = 'officer' RETURNING id", [id]);
+  return rows[0];
+};
+
+const deleteComplaint = async (id) => {
+  const { rows } = await pool.query("DELETE FROM complaints WHERE id = $1 RETURNING id", [id]);
+  return rows[0];
 };
 
 
@@ -164,6 +224,7 @@ const getAllOfficers = async () => {
       u.full_name,
       u.email,
       u.phone,
+      u.department_id,
       d.name AS department,
       u.created_at
     FROM users u
@@ -250,5 +311,11 @@ module.exports = {
   getOfficerById,
   updateOfficer,
   getComplaints,
+  getDepartments,
+  departmentExists,
+  getComplaintById,
+  updateComplaint,
+  deleteOfficer,
+  deleteComplaint,
   
 };

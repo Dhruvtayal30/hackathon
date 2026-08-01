@@ -3,7 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.ai_service import analyze_complaint
+from app.ai_service import analyze_complaint, find_duplicate
 from app.schemas import ComplaintRequest
 
 
@@ -40,4 +40,19 @@ def analyze(
         complaint_text=request.complaint,
         latitude=request.latitude,
         longitude=request.longitude
+    )
+
+
+@app.post("/duplicates")
+def duplicates(
+    request: ComplaintRequest,
+    db: Session = Depends(get_db)
+):
+    category = request.category
+    return find_duplicate(
+        db=db,
+        complaint_text=request.complaint,
+        latitude=request.latitude,
+        longitude=request.longitude,
+        category=category
     )
